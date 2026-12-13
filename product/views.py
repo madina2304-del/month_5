@@ -1,21 +1,33 @@
-from rest_framework.decorators import api_view
-from rest_framework.response import Response
-from rest_framework import status
-
+from django.db.models import Count
+from rest_framework.generics import ListAPIView, RetrieveAPIView
 from .models import Category, Product, Review
-from .serializers import  CategorySerializer, ProductSerializer, ReviewSerializer
+from .serializers import CategorySerializer, ProductSerializer, ReviewSerializer
 
-@api_view(http_method_names=['CET', 'POST'])
-def product_list_api_view(request):
-    if request.method == 'GET':
-        categories = Category.objects.all()
-        list_ = CategorySerializer(categories, many=True).data
+class CategoryListView(ListAPIView):
+    queryset = Category.objects.annotate(products_count=Count('products')).all()
+    serializer_class = CategorySerializer
 
-        return Response(data=list_)
+class CategoryDetailView(RetrieveAPIView):
+    queryset = Category.objects.annotate(products_count=Count('products')).all()
+    serializer_class = CategorySerializer
 
-    elif request.method == 'POST':
-       name = request.data.get('name')
+class ProductListView(ListAPIView):
+    queryset = Product.objects.all()
+    serializer_class = ProductSerializer
 
-       category = Category.objects.create(name=name)
-       return Response(status=status.HTTP_201_CREATED,
-                       data=CategorySerializer(category).data)
+class ProductDetailView(RetrieveAPIView):
+    queryset = Product.objects.all()
+    serializer_class = ProductSerializer
+
+class ProductReviewListView(ListAPIView):
+    queryset = Product.objects.prefetch_related('reviews').all()
+    serializer_class = ProductSerializer
+
+class ReviewListView(ListAPIView):
+    queryset = Review.objects.all()
+    serializer_class = ReviewSerializer
+
+class ReviewDetailView(RetrieveAPIView):
+    queryset = Review.objects.all()
+    serializer_class = ReviewSerializer
+
